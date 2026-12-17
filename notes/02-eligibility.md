@@ -1,0 +1,3 @@
+# Comparable populations / Poblaciones comparables
+Require the same conversion event, attribution window and visitor unit in both versions. Each channel must contain both versions and positive visitor counts. Reject duplicate labels, fractional counts, negative counts and more successes than visitors. If the inputs do not establish comparability, ask the analyst. Counts alone cannot establish it.
+Confirma que ambas versiones cuentan el mismo evento por visitante y usan el mismo plazo de atribución. Si un canal carece de visitantes en una versión, solicita los datos faltantes. Evita imputar una tasa de cero.

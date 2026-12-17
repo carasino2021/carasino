@@ -1,17 +1,27 @@
-# Two calendars, one cell
+# Who won the campaign?
 
-A bilingual English and Spanish Knolo pack for an agent that checks date columns before a CSV import. The same cell, `04/05/2026`, can change a shipment date by 29 days. Ask the exporter which order applies. Keep the original value until the answer is known.
+A bilingual English and Spanish Knolo pack for an agent checking a marketing report before recommending a budget change. All data is synthetic. Built with AI assistance for [Knolo Challenge, Lane 3](https://github.com/HiveForensics-AI/knolo-core/issues/294). Apache-2.0.
 
-| Incoming value | Column contract | Decision |
-|---|---|---|
-| 04/05/2026 | unknown | Ask whether May 4 or April 5 was intended |
-| 04/05/2026 | MDY | 2026-04-05 |
-| 13/08/2026 | MDY | Flag an order conflict |
-| 29/02/1900 | DMY | Reject an invalid calendar day |
+| Channel | A conversions / visitors | B conversions / visitors | Higher rate |
+|---|---:|---:|---|
+| Search | 90 / 100 | 800 / 1,000 | A |
+| Display | 200 / 1,000 | 10 / 100 | A |
+| Pooled | 290 / 1,100 | 810 / 1,100 | B |
+| Same mix, 50% each channel | 55% | 45% | A |
 
-## Quick check
+B received far more search traffic. The pooled result gives B 73.64% and A 26.36%, even though A leads in both channels. Check assignment and tracking before moving a budget. In Knolo search for **traffic reversal** or **inversión por composición**. The other notes cover comparable populations, exact comparisons and shared weights.
 
-Use Node.js 24 and npm. Dependency installation requires a network connection. All checks then run locally.
+**En español.** La versión B recibió más visitas del canal con mayor conversión. El total favorece a B aunque A gane en ambos canales. Revisa la asignación del tráfico y la medición antes de recomendar cambios de presupuesto.
+
+## Run locally
+
+Node.js 24 is sufficient for the analysis. In a terminal run `node audit.mjs example.json` and compare the output with [the saved report](example-report.json). To use other data, supply a JSON array with at least two unique channel names. Each arm has two integer counts in order, conversions and visitors. Count at most one conversion per visitor. Keep each visitor in just one row and arm. Check that denominators and observation windows match in meaning.
+
+The strict flag requires all channels to agree and the pooled comparison to point the other way. Calculations use exact integer products for direction. Rates and shared weights are floating-point summaries. A false flag still permits mixed results or ties. Neither outcome establishes statistical significance or causality.
+
+## Reproduce the receipt
+
+Install pinned tools once, then use Node and Bash locally.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -19,20 +29,8 @@ node test.mjs
 bash replay.sh
 ```
 
-The second command tests 146,097 dates in a Gregorian cycle, boundary errors and the exact saved receipt. It also changes a byte in a temporary copy of the image and expects verification to fail. The third command independently builds from the four notes, exports only the files scope, mounts it in Knolo MCP and searches for `ambiguous dates`. It checks for one full match, exports the audit record and runs verify and cite. Each new run saves its own evidence in work/query.*. Build times and receipt IDs may change. Verify the original receipt against its own image.
+The tests compare 38,416 small tables with an independent rate calculation, exercise malformed counts and high precision, verify the saved query and reject a changed image. The script builds a fresh files-only image from notes/, runs an MCP query and exports, verifies and cites its receipt under work/. Each replay creates a new receipt ID. The receipt verifies retrieval integrity. The analysis has separate tests.
 
-## Using it in an import
-
-Call `review(raw, order)` from dates.mjs on each original cell after parsing the CSV. Pass DMY, MDY or UNKNOWN. For an ASK result, search the pack for “ambiguous dates” or “fechas ambiguas” and ask the owner to choose a column order. For ORDER search “declared order”, for VALID use “calendar validation” and for FORMAT use “date-only grammar”. Never silently assign an order based on country. This demo handles date strings only. It excludes timestamps, time zones and spreadsheet serial numbers.
-
-## Evidence
-
-- Image SHA-256 `1411c93663a704ec00c0b15793821aa9358c68970db8fa977d93fc0db85d9635`
-- stateRoot `sha256-62a91112bdf377ec6316dfe6ed93d921e67af8b20d7b7d9550c01ca55379d798`
-- [Receipt](proof/receipt.json) · [Verification](proof/verify.json) · [Citation](proof/cite.json)
-
-The receipt checks the integrity of retrieval. The date decisions are tested separately in test.mjs.
-
-## License and disclosure
-
-Apache-2.0. An AI agent produced and tested the notes, code and proof for the Knolo Open-Source Challenge, Lane 3. All examples are synthetic.
+- SHA-256 `611ea0b0d9a59d17e52f1b8f631b6e91b88d229ca078b8e7f8fdc2e95c9777ed`
+- stateRoot `sha256-423641d64eced052b06eec568a8b5f906ec7955cac7c869fa6bff457d483c0f6`
+- [Verified query](proof/verify.json) · [Citation](proof/cite.json) · [Receipt](proof/receipt.json)

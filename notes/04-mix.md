@@ -1,0 +1,3 @@
+# Shared mix / Mezcla común
+For each channel add the two visit counts, then divide by the grand total to obtain a shared traffic weight. Apply the same weights to A and B rates. Report the adjusted rates as a descriptive sensitivity check, with the chosen weights disclosed. This diagnostic cannot establish significance, causality or future revenue. Investigate assignment and tracking before changing a budget.
+Para comparar con una distribución común, usa la proporción total de visitas de cada canal como peso en ambas versiones. Informa las tasas ajustadas y revisa cómo se asignaron los visitantes antes de modificar el presupuesto.

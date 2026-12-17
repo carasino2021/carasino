@@ -7,9 +7,9 @@ dir="$(mktemp -d "$PWD/work/query.XXXXXX")"
 knolo-box export --config "$PWD/work/box.json" --out "$dir" --scope files --license Apache-2.0
 node -e 'const fs=require("fs");const c=JSON.parse(fs.readFileSync(process.argv[1])); c.auditDir=process.argv[2]+"/audit"; fs.mkdirSync(c.auditDir); fs.writeFileSync(process.argv[2]+"/config.json",JSON.stringify(c));' "$cfg" "$dir"
 knolo-mcp --config "$dir/config.json" <<'RPC'
-{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"date-check","version":"1.0.0"}}}
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"mix-review","version":"1.0.0"}}}
 {"jsonrpc":"2.0","method":"notifications/initialized"}
-{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"knolo_search","arguments":{"query":"ambiguous dates","limit":1}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"knolo_search","arguments":{"query":"traffic reversal","limit":1}}}
 RPC
 records=("$dir"/audit/qr_*.json)
 test "${#records[@]}" = 1
