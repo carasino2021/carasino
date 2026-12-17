@@ -19,6 +19,8 @@ Node.js 24 is sufficient for the analysis. In a terminal run `node audit.mjs exa
 
 The strict flag requires all channels to agree and the pooled comparison to point the other way. Calculations use exact integer products for direction. Rates and shared weights are floating-point summaries. A false flag still permits mixed results or ties. Neither outcome establishes statistical significance or causality.
 
+The report copies the original counts so later edits to an input row cannot change the evidence behind a result. To keep the adjusted rates in [0, 1], the calculation accumulates weighted counts with 112 fractional bits before dividing by total traffic. Nine equal channels at full conversion now return exactly 1. The tests check both adjusted rates against an independent fraction for every small table, including ties.
+
 ## Reproduce the receipt
 
 Install pinned tools once, then use Node and Bash locally.
