@@ -3,5 +3,10 @@
     "@knolo/box": "0.1.2",
     "@knolo/cli": "6.2.11",
     "@knolo/mcp": "0.2.4"
+  },
+  "scripts": {
+    "test": "node test.mjs && node decision.test.mjs && node build-demo.mjs --check",
+    "replay": "node replay.mjs",
+    "demo": "node build-demo.mjs"
   }
 }

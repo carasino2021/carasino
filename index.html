@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Knolo · Field notes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f3ed;color:#173630;font:16px/1.48 system-ui,sans-serif}main{width:min(1080px,94%);margin:auto;padding-bottom:50px}
+header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid #bfcac2}header b,.mono,small,th{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase}
+header b{font-size:14px}header b:before{content:"";display:inline-block;background:#137660;width:12px;height:12px;box-shadow:5px -5px #d5a040;margin-right:14px}
+h1,h2,p{margin:0}h1{font:normal clamp(36px,5.5vw,69px)/1.05 Georgia,serif;letter-spacing:-.045em;margin:30px 0 10px}
+h2{font:normal 28px/1.12 Georgia,serif;letter-spacing:-.02em;margin:12px 0}
+#lead{font-size:17px;color:#47635b;margin-bottom:26px;max-width:760px}
+.grid{display:grid;grid-template-columns: .88fr 1.3fr;gap:18px;align-items:start}
+section,article{padding:24px;border:1px solid #d6ded6;background:white;border-radius:16px;min-width:0}article{background:#123f37;color:#f6faf3;border:0}
+article small{color:#a7d7bc}article p{color:#deede6;font-size:15px}article h2{color:#ffda95}
+button,select,input,textarea{font:inherit;color:inherit;background:white;border:1px solid #bdcec7;border-radius:8px;padding:9px 12px;max-width:100%}
+button,select{cursor:pointer;font-size:14px;font-weight:600;color:#183f35}button:hover,select:hover{background:#eef6df}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #eea642;outline-offset:2px}
+button.primary{background:#d4f39e;border-color:#d4f39e}button.primary:hover{background:#e3ffbd}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;margin:14px 0}td,th{padding:10px 4px;text-align:left;border-bottom:1px solid #ccd7d233}th{color:#587469}article th{color:#abd3c1}
+footer{margin-top:19px}details{border-bottom:1px solid #ccd7d2;padding:12px 0}summary{cursor:pointer;font-weight:600}details p{white-space:pre-line;margin-top:10px;max-width:830px}#legend,.hint{font-size:14px;color:#48655e;margin:16px 0 8px}
+[hidden]{display:none!important}nav{margin-top:20px;justify-content:flex-start}#evidence{margin-top:24px}#legend{max-width:850px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}section,article{padding:17px}td,th{font-size:12px}header b{font-size:12px}}
+input{width:100%;padding:7px;font-size:16px;font-variant-numeric:tabular-nums;background:#f6f9f7}
+.row{display:grid;grid-template-columns:35px 1fr 1fr;gap:9px;align-items:center;margin:6px 0}
+.group{margin-top:17px}#result{margin-top:18px}
+.bar{display:grid;grid-template-columns:18px 1fr 74px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;gap:12px;margin:7px 0}
+.track{height:12px;background:#ffffff22;border-radius:8px;overflow:hidden}.fill{background:#cdf39a;height:100%;border-radius:8px}.b{background:#ffbb82}
+#impact{margin-top:18px;border-top:1px solid #ffffff33;padding-top:15px;font-size:15px}
+</style></head><body>
+<main>
+<header><b id="mark"></b><button id="lang"></button></header>
+<h1 id="title"></h1><p id="lead"></p>
+<div class="grid"><section>
+<div class="line"><label id="input" class="mono"></label><button id="reset"></button></div>
+<div id="editor"></div>
+<p class="hint" id="hint"></p>
+</section>
+<article aria-live="polite"><small id="status"></small><h2 id="headline"></h2>
+<p id="why"></p><div id="result"></div>
+<nav><button class="primary" id="try"></button><button id="save"></button></nav>
+</article></div>
+<footer><small id="evidence"></small><div id="notes"></div><p id="legend"></p></footer>
+</main>
+<script>
+'use strict';
+function counts(pair) {
+  if (!Array.isArray(pair) || pair.length !== 2 ||
+      !Number.isSafeInteger(pair[0]) || !Number.isSafeInteger(pair[1]) ||
+      pair[1] <= 0 || pair[0] < 0 || pair[0] > pair[1]) {
+    throw new TypeError('Expected [conversions, visitors] with 0 <= conversions <= visitors and visitors > 0');
+  }
+  return pair.map(BigInt);
+}
+function compare([a,n],[b,m]) {
+  const d = b*n - a*m;
+  return d > 0n ? 'B' : d < 0n ? 'A' : 'tie';
+}
+const ratio = ([events, visitors]) => Number(events)/Number(visitors);
+const add = ([a,n],[b,m]) => [a+b,n+m];
+// Keep 53 bits of output precision even at the smallest nonzero input rate
+// (about 2^-53). The extra bits keep rounding well below that threshold.
+const scale = 1n << 112n;
+function weightedCount([events, visitors], traffic) {
+  return (events * traffic * scale + visitors / 2n) / visitors;
+}
+function audit(rows) {
+  if (!Array.isArray(rows) || rows.length < 2) throw new TypeError('At least two matched channels required');
+  const labels = new Set();
+  let A = [0n,0n], B = [0n,0n];
+  let weightedA = 0n, weightedB = 0n;
+  const channels = rows.map(row => {
+    const name = row?.channel;
+    if (typeof name !== 'string' || !name.trim() || labels.has(name.trim())) throw new TypeError('Missing or duplicate channel');
+    labels.add(name.trim());
+    const a = counts(row.A), b = counts(row.B);
+    A = add(A,a);
+    B = add(B,b);
+    const traffic = a[1] + b[1];
+    weightedA += weightedCount(a,traffic);
+    weightedB += weightedCount(b,traffic);
+    return {channel:name.trim(),A:a.map(Number),B:b.map(Number),higher:compare(a,b)};
+  });
+  const higher = compare(A,B);
+  const strictReversal = higher !== 'tie' && channels.every(v => v.higher === (higher === 'A' ? 'B' : 'A'));
+  const total = A[1]+B[1];
+  const denominator = Number(total * scale);
+  const adjusted = {A:Number(weightedA)/denominator,B:Number(weightedB)/denominator};
+  for (const c of channels) {
+    c.weight = Number(BigInt(c.A[1])+BigInt(c.B[1])) / Number(total);
+  }
+  return {strictReversal,pooled:{higher,A:A.map(String),B:B.map(String),rateA:ratio(A),rateB:ratio(B)},adjusted,channels};
+}
+
+// Change outcomes in one arm of one channel, keeping all denominators fixed.
+// Each edit changes the signed cross product by exactly the other denominator.
+function decide(rows) {
+  const report = audit(rows);
+  const {channels, pooled} = report;
+  const action = report.strictReversal ? 'HOLD_REVERSAL' :
+    channels.every(c => c.higher === pooled.higher && c.higher !== 'tie') ?
+    'CHECK_ASSIGNMENT' : 'REVIEW_MIXED_OR_TIED';
+  if (!report.strictReversal) return {action, ...report, sensitivity:null};
+  let best = null;
+  for (const cell of channels) {
+    for (const arm of ['A','B']) {
+      const [from, visitors] = cell[arm];
+      for (const scope of ['channel','pooled']) {
+        const table = scope === 'channel' ? cell : pooled;
+        const [a,n] = table[arm].map(BigInt);
+        const [b,m] = table[arm === 'A' ? 'B' : 'A'].map(BigInt);
+        const gap = a*m - b*n;
+        const edits = ((gap > 0n ? gap : -gap) + m - 1n) / m;
+        const to = BigInt(from) + (gap > 0n ? -edits : edits);
+        if (to < 0n || to > BigInt(visitors) || (best && edits >= BigInt(best.edits))) continue;
+        best = {channel:cell.channel,arm,scope,from,to:Number(to),edits:Number(edits)};
+      }
+    }
+  }
+  const scenario = channels.map(({channel,A,B}) => ({channel,A:[...A],B:[...B]}));
+  scenario.find(c => c.channel === best.channel)[best.arm][0] = best.to;
+  const check = audit(scenario);
+  if (check.strictReversal) throw new Error('Counterexample failed verification');
+  const after = {pooled:check.pooled.higher,channel:check.channels.find(c => c.channel === best.channel).higher};
+  return {action,...report,sensitivity:{...best,after}};
+}
+const {rules,sample} = {"rules":[{"key":"REVERSAL","query":"traffic reversal","text":"# Traffic reversal / Inversión por composición\nA paid campaign appears to beat a baseline in the pooled report. Compare each channel separately. When all matched channels strictly favor one version but the combined totals strictly favor the other, flag a Simpson reversal. Stop automated winner selection. Attach the totals and every channel's counts to the decision.\nEn una inversión de Simpson, el resultado conjunto contradice a todos los canales por separado. Suspende la selección automática y conserva los recuentos por canal para que alguien revise la distribución del tráfico.\n"},{"key":"POPULATION","query":"comparable populations","text":"# Comparable populations / Poblaciones comparables\nRequire the same conversion event, attribution window and visitor unit in both versions. Each channel must contain both versions and positive visitor counts. Reject duplicate labels, fractional counts, negative counts and more successes than visitors. If the inputs do not establish comparability, ask the analyst. Counts alone cannot establish it.\nConfirma que ambas versiones cuentan el mismo evento por visitante y usan el mismo plazo de atribución. Si un canal carece de visitantes en una versión, solicita los datos faltantes. Evita imputar una tasa de cero.\n"},{"key":"COMPARE","query":"exact comparison","text":"# Exact comparison / Comparación exacta\nFor A with a events in n visits and B with b events in m visits, compare b times n with a times m using integer products. For the combined comparison add events and visits separately for each version. Display percentages only after deciding. An exact tie in any channel precludes the strict flag. Mixed results deserve their own review.\nCompara productos cruzados enteros antes de redondear. Suma conversiones y visitas por separado. Una igualdad exacta en un canal impide marcar una inversión estricta.\n"},{"key":"WEIGHTS","query":"shared mix","text":"# Shared mix / Mezcla común\nFor each channel add the two visit counts, then divide by the grand total to obtain a shared traffic weight. Apply the same weights to A and B rates. Report the adjusted rates as a descriptive sensitivity check, with the chosen weights disclosed. This diagnostic cannot establish significance, causality or future revenue. Investigate assignment and tracking before changing a budget.\nPara comparar con una distribución común, usa la proporción total de visitas de cada canal como peso en ambas versiones. Informa las tasas ajustadas y revisa cómo se asignaron los visitantes antes de modificar el presupuesto.\n"}],"sample":[{"channel":"Search","A":[90,100],"B":[800,1000]},{"channel":"Display","A":[200,1000],"B":[10,100]}]};
+const el = id => document.getElementById(id);
+const put = (id,value) => {el(id).textContent=value};
+let es = navigator.language.startsWith('es');
+const t = (en,spanish) => es ? spanish : en;
+let current;
+el('save').onclick = () => {
+  if (!current) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));
+  const link = document.createElement('a');
+  link.download = 'review.json';
+  link.href = url;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+function translate(){
+  document.documentElement.lang = es?'es':'en';
+  put('lang',t('Español','English'));
+  put('save',t('Save review · JSON','Guardar revisión · JSON'));
+  put('evidence',t('04 field notes · open any rule','04 notas · consulta cada regla'));
+  put('legend',t('Local calculation only. No data leaves your browser. These are copies of the source notes. Run npm run replay to verify retrieval with Knolo.','Cálculo local. Los datos permanecen en tu navegador. Estas son copias de las notas originales. Usa npm run replay para verificar su recuperación con Knolo.'));
+  el('notes').replaceChildren();
+  for (const rule of rules) {
+    const d=document.createElement('details'), s=document.createElement('summary'), p=document.createElement('p');
+    const [name,...body]=rule.text.split('\n');
+    s.textContent=rule.key+'  ·  '+name.slice(2).split(' / ')[es?1:0];
+    p.textContent=body.join('\n');
+    d.append(s,p);
+    el('notes').append(d);
+  }
+  labels();
+  document.title = el('title').textContent+' · Knolo';
+  render();
+}
+el('lang').onclick=()=>{es=!es;translate()};
+let previous=null;
+const inputs = [];
+for(const [index,row] of sample.entries()){
+  const group=document.createElement('div');group.className='group';
+  const title=document.createElement('strong');title.id='channel'+index;group.append(title);
+  for(const arm of ['A','B']){
+    const line=document.createElement('div');line.className='row';line.textContent=arm;
+    for (const k of [0,1]){
+      const box=document.createElement('input');
+      box.value=row[arm][k];box.inputMode='numeric';
+      box.oninput=()=>{previous=null;render()};
+      line.append(box);inputs.push({box,index,arm,k});
+    }
+    group.append(line);
+  }
+  el('editor').append(group);
+}
+const channel = name=>name==='Search'?t('Search','Búsqueda'):t('Display','Anuncios gráficos');
+function labels(){
+  put('mark',t('Knolo / 02   Campaigns','Knolo / 02   Campañas'));
+  put('title',t('Who won the campaign?','¿Quién ganó la campaña?'));
+  put('lead',t('A leads in every channel. B leads overall. Change the counts to see how traffic distribution can reverse a comparison.','A gana en cada canal. B gana en el total. Cambia los recuentos para ver cómo la distribución del tráfico puede invertir la comparación.'));
+  put('input',t('Conversions / visitors','Conversiones / visitas'));
+  put('reset',t('Reset','Reiniciar'));
+  put('hint',t('Count one outcome per visitor. Check eligibility, timing and assignment before changing a budget. Shared weights use total traffic by channel.','Cuenta un resultado por visitante. Revisa población, plazo y asignación antes de mover presupuesto. Los pesos comunes usan el tráfico total por canal.'));
+  sample.forEach((r,i)=>put('channel'+i,channel(r.channel)));
+  for(const {box,index,arm,k} of inputs) box.setAttribute('aria-label',channel(sample[index].channel)+' '+arm+' '+(k?t('visitors','visitas'):t('conversions','conversiones')));
+}
+function render(){
+  const rows=structuredClone(sample);
+  for(const {box,index,arm,k} of inputs) rows[index][arm][k]=/^\d+$/.test(box.value)?Number(box.value):NaN;
+  const result=el('result');result.replaceChildren();
+  try {current=decide(rows)}
+  catch(err){
+    current=null;put('status','CHECK');put('headline',t('Check the counts','Revisa los recuentos'));
+    put('why',t('Use whole numbers, at least one visitor and at most one conversion per visitor.','Usa enteros, al menos una visita y como máximo una conversión por visitante.'));
+    el('try').hidden=true;el('save').hidden=true;return;
+  }
+  const {channels,pooled,adjusted,sensitivity:w}=current;
+  el('save').hidden=false;el('try').hidden=!w&&!previous;
+  put('status',current.action);
+  const tie=t('tie','empate');
+  put('headline',w?t('The ranking flips','Se invierte el resultado'):t('No strict reversal','Sin inversión estricta'));
+  put('why',channels.map(c=>channel(c.channel)+' · '+(c.higher==='tie'?tie:c.higher)).join('    /    '));
+  const pct=x=>(100*x).toLocaleString(es?'es-PE':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+  for (const [label,a,b] of [[t('Pooled','Total'),pooled.rateA,pooled.rateB],[t('Shared mix','Misma distribución'),adjusted.A,adjusted.B]]){
+    const group=document.createElement('div');group.className='group';
+    const title=document.createElement('small');title.textContent=label;group.append(title);
+    for(const [arm,value] of [['A',a],['B',b]]){
+      const line=document.createElement('div');line.className='bar';line.textContent=arm;
+      const track=document.createElement('div');track.className='track';
+      const fill=document.createElement('div');fill.className='fill '+(arm==='B'?'b':'');
+      fill.style.width=100*value+'%';track.append(fill);line.append(track,pct(value));group.append(line);
+    }
+    result.append(group);
+  }
+  const fact=document.createElement('p');fact.id='impact';result.append(fact);
+  fact.textContent=w?t('Smallest one-cell change that removes the reversal','Cambio mínimo en una celda que elimina la inversión')+
+    ' · '+w.edits+' ('+channel(w.channel)+', '+w.arm+' '+w.from+' → '+w.to+'). '+
+    t('Hypothetical only. This does not imply a tracking error.','Es una simulación. No implica un error de medición.'):
+    t('A tie or mixed result deserves review. Rates alone cannot prove a causal effect.','Revisa los empates o resultados mixtos. Las tasas por sí solas no prueban causalidad.');
+  put('try',previous?t('Undo simulation','Deshacer simulación'):t('Simulate the change','Simular el cambio'));
+}
+el('try').onclick=()=>{
+  if(previous){inputs.forEach(({box},i)=>box.value=previous[i]);previous=null}
+  else{
+    const w=current.sensitivity;
+    previous=inputs.map(({box})=>box.value);
+    inputs.find(i=>i.k===0&&i.arm===w.arm&&sample[i.index].channel===w.channel).box.value=w.to;
+  }
+  render();
+};
+el('reset').onclick=()=>{previous=null;for(const {box,index,arm,k} of inputs)box.value=sample[index][arm][k];render()};
+translate();
+</script></body></html>
