@@ -1,0 +1,52 @@
+{
+  "action": "SPLIT_OR_CORRECT",
+  "order": "UNKNOWN",
+  "conflict": {
+    "DMY": 2,
+    "MDY": 3
+  },
+  "issues": [
+    {
+      "row": 1,
+      "rule": "ASK"
+    }
+  ],
+  "rows": [
+    {
+      "raw": "04/05/2026",
+      "status": "review",
+      "rule": "ASK",
+      "choices": {
+        "DMY": "2026-05-04",
+        "MDY": "2026-04-05"
+      },
+      "row": 1,
+      "DMY": "2026-05-04",
+      "MDY": "2026-04-05"
+    },
+    {
+      "raw": "13/08/2026",
+      "status": "ok",
+      "date": "2026-08-13",
+      "row": 2,
+      "DMY": "2026-08-13",
+      "MDY": null
+    },
+    {
+      "raw": "08/13/2026",
+      "status": "ok",
+      "date": "2026-08-13",
+      "row": 3,
+      "DMY": null,
+      "MDY": "2026-08-13"
+    },
+    {
+      "raw": "2026-12-01",
+      "status": "ok",
+      "date": "2026-12-01",
+      "row": 4,
+      "DMY": "2026-12-01",
+      "MDY": "2026-12-01"
+    }
+  ]
+}

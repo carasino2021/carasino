@@ -9,21 +9,42 @@ A bilingual English and Spanish Knolo pack for an agent that checks date columns
 | 13/08/2026 | MDY | Flag an order conflict |
 | 29/02/1900 | DMY | Reject an invalid calendar day |
 
-## Quick check
+## Try it without installing anything
 
-Use Node.js 24 and npm. Dependency installation requires a network connection. All checks then run locally.
+Open a local copy of [index.html](index.html). Switch between English and Spanish, edit one value per line and compare the two calendars. A JSON download preserves the review. The page uses the same decision code as the CLI and makes no network requests.
+
+In [the sample](example.json), row 2 can only be day-first and row 3 can only be month-first. These two rows alone disprove a single slash order. Removing either witness still leaves row 1 ambiguous. Choose a declared order only after asking the source owner.
+
+**En español.** Las filas 2 y 3 exigen órdenes opuestos. Solicita una exportación corregida o separa las fuentes. Una fecha vecina nunca resuelve una celda ambigua.
+
+## Agent contract
+
+Run `node report.mjs example.json` with Node 24, or pipe JSON to `node report.mjs -`. Pass a nonempty array of raw strings in `values` and optionally `order` (DMY, MDY or UNKNOWN). Use the [expected response](decision.json) as a fixture. Row numbers start at 1. This is a column check after CSV parsing.
+
+| Action in priority order | Next step |
+|---|---|
+| SPLIT_OR_CORRECT | Inspect the two row numbers in conflict, one per required order. Other issues may coexist. |
+| REPAIR | Correct invalid dates, formats or violations of a declared order at source. |
+| CONFIRM_ORDER | Ask which of the two distinct ISO candidates was intended. |
+| READY | Only now is the complete iso array present. |
+
+The batch check adds a conservative release rule to the individual cell rules. Invalid cells are never evidence for an order. ISO dates bypass slash order. The parser excludes timestamps, serial numbers and whitespace normalization.
+
+## Verify the evidence
+
+Use Node.js 24 and npm. After the dependency install all checks run locally.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
-node test.mjs
-bash replay.sh
+npm test
+npm run replay
 ```
 
-The second command tests 146,097 dates in a Gregorian cycle, boundary errors and the exact saved receipt. It also changes a byte in a temporary copy of the image and expects verification to fail. The third command independently builds from the four notes, exports only the files scope, mounts it in Knolo MCP and searches for `ambiguous dates`. It checks for one full match, exports the audit record and runs verify and cite. Each new run saves its own evidence in work/query.*. Build times and receipt IDs may change. Verify the original receipt against its own image.
+The replay rebuilds the files-only image and compares both the build and Box export to the archived bytes. It runs four fixed searches from [rules.json](rules.json), reads each full object with knolo_get and compares its text with the matching note. For each search it exports, verifies and cites a fresh receipt. Only after all four checks pass does it write the sample decision and evidence references to a new work/replay-*/report.json. Receipt IDs vary. The archived proof below covers one reference query. Receipts establish retrieval integrity. Independent tests check the decision logic.
 
-## Using it in an import
+Use `npm run demo` to regenerate the offline page. Tests reject an out-of-date page or a damaged pack. The offline page and standalone CLI run without MCP and do not issue receipts.
 
-Call `review(raw, order)` from dates.mjs on each original cell after parsing the CSV. Pass DMY, MDY or UNKNOWN. For an ASK result, search the pack for “ambiguous dates” or “fechas ambiguas” and ask the owner to choose a column order. For ORDER search “declared order”, for VALID use “calendar validation” and for FORMAT use “date-only grammar”. Never silently assign an order based on country. This demo handles date strings only. It excludes timestamps, time zones and spreadsheet serial numbers.
+Tests cover all 146,097 days of a Gregorian cycle and 30,000 four-cell batch and order combinations against hand-labelled interpretations.
 
 ## Evidence
 

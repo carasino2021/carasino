@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Knolo · Field notes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f3ed;color:#173630;font:16px/1.48 system-ui,sans-serif}main{width:min(1080px,94%);margin:auto;padding-bottom:50px}
+header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding:22px 0;border-bottom:1px solid #bfcac2}header b,.mono,small,th{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase}
+header b{font-size:14px}header b:before{content:"";display:inline-block;background:#137660;width:12px;height:12px;box-shadow:5px -5px #d5a040;margin-right:14px}
+h1,h2,p{margin:0}h1{font:normal clamp(36px,5.5vw,69px)/1.05 Georgia,serif;letter-spacing:-.045em;margin:30px 0 10px}
+h2{font:normal 28px/1.12 Georgia,serif;letter-spacing:-.02em;margin:12px 0}
+#lead{font-size:17px;color:#47635b;margin-bottom:26px;max-width:760px}
+.grid{display:grid;grid-template-columns: .88fr 1.3fr;gap:18px;align-items:start}
+section,article{padding:24px;border:1px solid #d6ded6;background:white;border-radius:16px;min-width:0}article{background:#123f37;color:#f6faf3;border:0}
+article small{color:#a7d7bc}article p{color:#deede6;font-size:15px}article h2{color:#ffda95}
+button,select,input,textarea{font:inherit;color:inherit;background:white;border:1px solid #bdcec7;border-radius:8px;padding:9px 12px;max-width:100%}
+button,select{cursor:pointer;font-size:14px;font-weight:600;color:#183f35}button:hover,select:hover{background:#eef6df}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #eea642;outline-offset:2px}
+button.primary{background:#d4f39e;border-color:#d4f39e}button.primary:hover{background:#e3ffbd}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;margin:14px 0}td,th{padding:10px 4px;text-align:left;border-bottom:1px solid #ccd7d233}th{color:#587469}article th{color:#abd3c1}
+footer{margin-top:19px}details{border-bottom:1px solid #ccd7d2;padding:12px 0}summary{cursor:pointer;font-weight:600}details p{white-space:pre-line;margin-top:10px;max-width:830px}#legend,.hint{font-size:14px;color:#48655e;margin:16px 0 8px}
+[hidden]{display:none!important}nav{margin-top:20px;justify-content:flex-start}#evidence{margin-top:24px}#legend{max-width:850px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}section,article{padding:17px}td,th{font-size:12px}header b{font-size:12px}}
+textarea{display:block;width:100%;font:16px/1.85 monospace;margin:12px 0;background:#f6f9f7;resize:vertical}#result{max-height:360px;overflow:auto}td{font-family:monospace}td:first-child{color:#c0ded0}td.bad{color:#ffca7e}tr.conflict{background:#ffffff11}th{position:sticky;top:0;background:#123f37}td:nth-child(2){overflow-wrap:anywhere;white-space:pre-wrap;max-width:120px}
+@media(max-width:440px){article{padding:13px}td,th{font-size:11px;padding:9px 2px}}
+</style></head><body>
+<main>
+<header><b id="mark"></b><button id="lang"></button></header>
+<h1 id="title"></h1><p id="lead"></p>
+<div class="grid"><section>
+<div class="line"><label for="values" class="mono" id="input"></label><button id="reset"></button></div>
+<textarea id="values" spellcheck="false" rows="5"></textarea>
+<div class="line"><label id="contract" for="order"></label><select id="order"><option value="UNKNOWN"></option><option>DMY</option><option>MDY</option></select></div>
+<p class="hint" id="hint"></p>
+</section>
+<article aria-live="polite"><small id="status"></small><h2 id="headline"></h2>
+<p id="why"></p><div id="result"></div>
+<nav><button class="primary" id="try"></button><button id="save"></button></nav>
+</article></div>
+<footer><small id="evidence"></small><div id="notes"></div><p id="legend"></p></footer>
+</main>
+<script>
+'use strict';
+// Narrow import contract. No locale detection or clock conversion.
+function calendar(year, month, day) {
+  const y = Number(year), m = Number(month), d = Number(day);
+  const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
+  const last = [0,31,leap ? 29 : 28,31,30,31,30,31,31,30,31,30,31];
+  return y > 0 && m >= 1 && m <= 12 && d >= 1 && d <= last[m]
+    ? [year,month,day].join('-') : null;
+}
+
+function review(raw, order = 'UNKNOWN') {
+  if (!['DMY','MDY','UNKNOWN'].includes(order)) throw new TypeError('Unknown column order');
+  const invalid = rule => ({raw, status:'invalid', rule});
+  if (typeof raw !== 'string') return invalid('FORMAT');
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (iso) return calendar(...iso.slice(1)) ? {raw,status:'ok',date:raw} : invalid('VALID');
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(raw);
+  if (!match) return invalid('FORMAT');
+  const [,a,b,y] = match;
+  const choices = {DMY:calendar(y,b,a), MDY:calendar(y,a,b)};
+  if (order !== 'UNKNOWN') {
+    if (choices[order]) return {raw,status:'ok',date:choices[order]};
+    return invalid(choices.DMY || choices.MDY ? 'ORDER' : 'VALID');
+  }
+  const unique = new Set(Object.values(choices).filter(Boolean));
+  if (unique.size === 0) return invalid('VALID');
+  if (unique.size === 1) return {raw,status:'ok',date:[...unique][0]};
+  return {raw,status:'review',rule:'ASK',choices};
+}
+
+// The batch is atomic. A neighbouring date never resolves an ambiguous cell.
+function decide({values, order = 'UNKNOWN'}) {
+  if (!Array.isArray(values) || !values.length) throw new TypeError('Expected a non-empty values array');
+  const first = {};
+  const rows = Array.from(values, (raw, i) => {
+    const row = i + 1;
+    const result = review(raw, order);
+    const DMY = review(raw, 'DMY').date ?? null;
+    const MDY = review(raw, 'MDY').date ?? null;
+    if (DMY && !MDY) first.DMY ??= row;
+    if (MDY && !DMY) first.MDY ??= row;
+    return {...result,row,DMY,MDY};
+  });
+  const conflict = first.DMY && first.MDY ? first : null;
+  const issues = rows.filter(r => r.status !== 'ok').map(({row,rule}) => ({row,rule}));
+  const action = conflict ? 'SPLIT_OR_CORRECT' :
+    issues.some(i => i.rule !== 'ASK') ? 'REPAIR' :
+    issues.length ? 'CONFIRM_ORDER' : 'READY';
+  const result = {action,order,conflict,issues,rows};
+  if (action === 'READY') result.iso = rows.map(r => r.date);
+  return result;
+}
+const {rules,sample} = {"rules":[{"key":"ASK","query":"ambiguous dates","text":"# Ambiguous dates in a CSV import / Fechas ambiguas en archivos CSV\nRule ASK. Without a column contract, test both DD/MM/YYYY and MM/DD/YYYY. If both dates exist and differ, quarantine the cell. Never guess the order from interface language or another row. Keep the original string and show both ISO candidates. Ask the source owner which order applies to the column. If equal, keep the single candidate.\nExample: 04/05/2026 can mean 2026-05-04 or 2026-04-05.\nPregunta: ¿El 04/05/2026 significa 4 de mayo o 5 de abril? Confirma el orden de la columna antes de importar. Si hay dos fechas distintas posibles, conserva el texto original y separa esa celda para revisión.\n"},{"key":"ORDER","query":"declared order","text":"# Declared order / Orden declarado\nRule ORDER. Accept DMY for DD/MM/YYYY and MDY for MM/DD/YYYY. A supplied order binds every slash date in the column. If a cell violates that contract, reject the cell instead of silently swapping day and month. Without a contract, a single valid interpretation can be used under this two-format policy.\nExample: 13/08/2026 under MDY is invalid. With no contract it yields 2026-08-13.\nUn orden declarado se respeta en todas las filas. Si el mes queda fuera de rango, rechaza el valor. Evita invertir día y mes para corregirlo automáticamente.\n"},{"key":"VALID","query":"calendar validation","text":"# Calendar validation / Validación del calendario\nRule VALID. Check month 01 through 12, day 01 through the last day of that month, and year 0001 through 9999 using the proleptic Gregorian calendar. A leap year is divisible by 4, except century years must be divisible by 400. Avoid date libraries that roll invalid days forward.\nExample: 29/02/1900 fails. 29/02/2000 succeeds under DMY.\nAño bisiesto: si termina en 00, debe ser divisible entre 400. El 31 de abril es inválido. No lo conviertas en 1 de mayo.\n"},{"key":"FORMAT","query":"grammar","text":"# Date-only grammar / Formatos admitidos\nRule FORMAT. Accept exactly YYYY-MM-DD or two digits, slash, two digits, slash, four digits. Use ASCII digits. No trimming, two-digit years, time suffixes or spreadsheet serials. A valid ISO calendar date bypasses slash order. Emit YYYY-MM-DD with no timezone conversion. This is a narrow import policy, not a universal parser.\nExample: 2026-12-01 remains unchanged. Reject 1/2/26.\nAcepta fechas completas sin horas ni espacios adicionales. Conserva las fechas ISO válidas. Separa las marcas de tiempo para otro proceso y nunca añadas una zona horaria.\n"}],"sample":{"order":"UNKNOWN","values":["04/05/2026","13/08/2026","08/13/2026","2026-12-01"]}};
+const el = id => document.getElementById(id);
+const put = (id,value) => {el(id).textContent=value};
+let es = navigator.language.startsWith('es');
+const t = (en,spanish) => es ? spanish : en;
+let current;
+el('save').onclick = () => {
+  if (!current) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));
+  const link = document.createElement('a');
+  link.download = 'review.json';
+  link.href = url;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+function translate(){
+  document.documentElement.lang = es?'es':'en';
+  put('lang',t('Español','English'));
+  put('save',t('Save review · JSON','Guardar revisión · JSON'));
+  put('evidence',t('04 field notes · open any rule','04 notas · consulta cada regla'));
+  put('legend',t('Local calculation only. No data leaves your browser. These are copies of the source notes. Run npm run replay to verify retrieval with Knolo.','Cálculo local. Los datos permanecen en tu navegador. Estas son copias de las notas originales. Usa npm run replay para verificar su recuperación con Knolo.'));
+  el('notes').replaceChildren();
+  for (const rule of rules) {
+    const d=document.createElement('details'), s=document.createElement('summary'), p=document.createElement('p');
+    const [name,...body]=rule.text.split('\n');
+    s.textContent=rule.key+'  ·  '+name.slice(2).split(' / ')[es?1:0];
+    p.textContent=body.join('\n');
+    d.append(s,p);
+    el('notes').append(d);
+  }
+  labels();
+  document.title = el('title').textContent+' · Knolo';
+  render();
+}
+el('lang').onclick=()=>{es=!es;translate()};
+function labels(){
+  put('mark',t('Knolo / 01   Date imports','Knolo / 01   Fechas'));
+  put('title',t('Two calendars, one cell','Dos calendarios, una celda'));
+  put('lead',t('Would April 5 arrive on May 4? Compare both readings of a shipment column before importing it.','¿Una entrega del 5 de abril llegaría el 4 de mayo? Compara ambas lecturas antes de importar la columna.'));
+  put('input',t('One date per line','Una fecha por línea'));
+  put('reset',t('Reset','Reiniciar'));
+  put('hint',t('DMY puts the day first. MDY puts the month first. Blank rows and spaces count. A different row cannot settle an ambiguous date.','DMY empieza por el día. MDY empieza por el mes. Se cuentan los espacios y las filas vacías. Otra fila no resuelve una fecha ambigua.'));
+  put('contract',t('Source order','Orden declarado'));
+  el('order').options[0].textContent=t('Unknown','Sin confirmar');
+}
+function render(){
+  current=decide({values:el('values').value.split('\n'),order:el('order').value});
+  const {action,conflict,issues,rows,order}=current;
+  put('status',action+'  /  '+order);
+  const messages={
+    SPLIT_OR_CORRECT:[t('Two rows disagree','Dos filas se contradicen'),
+      t('Row '+conflict?.DMY+' requires DMY. Row '+conflict?.MDY+' requires MDY. Split the sources or ask for a corrected export. Neither order fits both.',
+      'La fila '+conflict?.DMY+' exige DMY y la '+conflict?.MDY+' exige MDY. Separa las fuentes o solicita una exportación corregida. Ningún orden sirve para ambas.')],
+    REPAIR:[t('Review the flagged rows','Revisa las filas marcadas'),t('Check the original text, calendar and declared order. No batch exported.','Comprueba el texto, el calendario y el orden declarado. La columna sigue retenida.')],
+    CONFIRM_ORDER:[t('Which date did the owner mean?','¿Qué fecha quiso indicar el autor?'),t('Ask the source owner to confirm the order. Compare both columns below.','Pide al responsable que confirme el orden. Compara las dos columnas de abajo.')],
+    READY:[t('Ready for import','Lista para importar'),t('The review includes the ISO column in its original row order.','La revisión incluye la columna ISO en el orden original de las filas.')]
+  };
+  put('headline',messages[action][0]);put('why',messages[action][1]);
+  const table=document.createElement('table');
+  const head=table.createTHead().insertRow();
+  for(const title of ['#',t('Raw','Dato'),'DMY','MDY',t('Rule','Regla')]){
+    const th=document.createElement('th');th.textContent=title;head.append(th);
+  }
+  const body=table.createTBody();
+  for(const r of rows){
+    const tr=body.insertRow();
+    const witness=conflict && Object.values(conflict).includes(r.row);
+    if(witness) tr.className='conflict';
+    for (const v of [r.row,r.raw,r.DMY,r.MDY,r.rule || (witness?'ORDER':'✓')]){
+      const td=tr.insertCell();td.textContent=v??'—';
+      if(v===null || (td.cellIndex===4 && v!=='✓')) td.className='bad';
+    }
+  }
+  el('result').replaceChildren(table);
+  el('try').hidden=action==='READY';
+  put('try',action==='SPLIT_OR_CORRECT'?t('Try a consistent sample','Probar ejemplo coherente'):t('Try ISO dates','Probar fechas ISO'));
+}
+function setRows(values){
+  el('values').value=values.join('\n');
+  el('order').value='UNKNOWN';render();
+}
+el('try').onclick=()=>setRows(current.conflict?['04/05/2026','13/08/2026','2026-12-01']:['2026-04-05','2026-08-13']);
+el('reset').onclick=()=>setRows(sample.values);
+el('values').oninput=render;el('order').onchange=render;
+el('values').value=sample.values.join('\n');
+translate();
+</script></body></html>
