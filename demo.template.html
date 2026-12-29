@@ -24,6 +24,8 @@ footer{margin-top:19px}details{border-bottom:1px solid #ccd7d2;padding:12px 0}su
 @media(max-width:820px){.grid{grid-template-columns:1fr}section,article{padding:17px}td,th{font-size:12px}header b{font-size:12px}}
 textarea{display:block;width:100%;font:16px/1.85 monospace;margin:12px 0;background:#f6f9f7;resize:vertical}#result{max-height:360px;overflow:auto}td{font-family:monospace}td:first-child{color:#c0ded0}td.bad{color:#ffca7e}tr.conflict{background:#ffffff11}th{position:sticky;top:0;background:#123f37}td:nth-child(2){overflow-wrap:anywhere;white-space:pre-wrap;max-width:120px}
 @media(max-width:440px){article{padding:13px}td,th{font-size:11px;padding:9px 2px}}
+#impact{margin-top:14px;padding:12px 0;border-block:1px solid #ffffff38;font-size:14px;white-space:pre-line}
+#impact strong{display:block;color:#ffda95}
 </style></head><body>
 <main>
 <header><b id="mark"></b><button id="lang"></button></header>
@@ -35,8 +37,8 @@ textarea{display:block;width:100%;font:16px/1.85 monospace;margin:12px 0;backgro
 <p class="hint" id="hint"></p>
 </section>
 <article aria-live="polite"><small id="status"></small><h2 id="headline"></h2>
-<p id="why"></p><div id="result"></div>
-<nav><button class="primary" id="try"></button><button id="save"></button></nav>
+<p id="why"></p><div id="impact"></div><div id="result"></div>
+<nav><button class="primary" id="try"></button><button id="save"></button><button id="iso" hidden></button></nav>
 </article></div>
 <footer><small id="evidence"></small><div id="notes"></div><p id="legend"></p></footer>
 </main>
@@ -48,14 +50,17 @@ const put = (id,value) => {el(id).textContent=value};
 let es = navigator.language.startsWith('es');
 const t = (en,spanish) => es ? spanish : en;
 let current;
-el('save').onclick = () => {
-  if (!current) return;
-  const url = URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));
+function download(name, body, type){
+  const url = URL.createObjectURL(new Blob([body],{type}));
   const link = document.createElement('a');
-  link.download = 'review.json';
+  link.download = name;
   link.href = url;
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+el('save').onclick = () => download('review.json',JSON.stringify(current,null,2),'application/json');
+el('iso').onclick = () => {
+  if (current.action === 'READY') download('dates.csv',current.iso.join('\r\n')+'\r\n','text/csv');
 };
 function translate(){
   document.documentElement.lang = es?'es':'en';
@@ -100,6 +105,20 @@ function render(){
     READY:[t('Ready for import','Lista para importar'),t('The review includes the ISO column in its original row order.','La revisión incluye la columna ISO en el orden original de las filas.')]
   };
   put('headline',messages[action][0]);put('why',messages[action][1]);
+  el('iso').hidden=action!=='READY';
+  put('iso',t('Save ISO column · CSV','Guardar columna ISO · CSV'));
+  const {rejected,changed,largestShift}=current.impact;
+  const info=el('impact');
+  info.replaceChildren();
+  const title=document.createElement('strong');
+  title.textContent=t('Rows to repair under each order','Filas por corregir según el orden');
+  const list=ids=>ids.length ? ids.slice(0,6).join(', ')+(ids.length>6?' … ('+ids.length+')':'') : t('none','ninguna');
+  info.append(title,'DMY · '+list(rejected.DMY)+'   /   MDY · '+list(rejected.MDY));
+  if(largestShift){
+    const {row,days}=largestShift;
+    info.append('\n'+t('Dates that change','Fechas que cambian')+' · '+changed+
+      t('. Largest shift at row ','. Mayor diferencia en la fila ')+row+' · '+days+t(' days.',' días.'));
+  }
   const table=document.createElement('table');
   const head=table.createTHead().insertRow();
   for(const title of ['#',t('Raw','Dato'),'DMY','MDY',t('Rule','Regla')]){

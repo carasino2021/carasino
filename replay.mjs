@@ -4,9 +4,14 @@ import {resolve, join} from 'node:path';
 import {execFileSync, spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {decide} from './decision.mjs';
+import {verifyReport} from './verify-report.mjs';
 
 const read = path => JSON.parse(readFileSync(path,'utf8'));
 const node = (...args) => execFileSync(process.execPath,args,{encoding:'utf8',timeout:30000});
+const source = process.argv[2];
+const input = JSON.parse(readFileSync(source === '-' ? 0 : source ?? 'example.json','utf8'));
+const decision = decide(input);
+if (source === undefined) assert.deepEqual(decision, read('decision.json'));
 mkdirSync('work',{recursive:true});
 const run = mkdtempSync(resolve('work/replay-'));
 const file = name => join(run,name);
@@ -86,7 +91,7 @@ for (const [key,{objectId,query,name}] of hits) {
   evidence[key] = {query,name,objectId,receiptId:record.receiptId,bundleSha256:citation.bundleSha256};
   console.log('Verified',key,query,record.receiptId);
 }
-const decision = decide(read('example.json'));
-assert.deepEqual(decision,read('decision.json'));
-save('report.json',{pin,evidence,decision});
+const report = {pin,evidence,decision};
+verifyReport(input,report,key=>readFileSync(file(key+'.json')));
+save('report.json',report);
 console.log(decision.action,file('report.json'));

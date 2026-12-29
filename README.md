@@ -9,11 +9,15 @@ A bilingual English and Spanish Knolo pack for an agent that checks date columns
 | 13/08/2026 | MDY | Flag an order conflict |
 | 29/02/1900 | DMY | Reject an invalid calendar day |
 
+[Inspect the saved decision and its four references](proof/review/report.json) · [View the four receipt bundles](proof/review)
+
 ## Try it without installing anything
 
-Open a local copy of [index.html](index.html). Switch between English and Spanish, edit one value per line and compare the two calendars. A JSON download preserves the review. The page uses the same decision code as the CLI and makes no network requests.
+Open a local copy of [index.html](index.html). Switch between English and Spanish, edit one value per line and compare the two calendars. A JSON download preserves the review. A one-column CSV of ISO dates without a header becomes available only at READY. The page uses the same decision code as the CLI and makes no network requests.
 
 In [the sample](example.json), row 2 can only be day-first and row 3 can only be month-first. These two rows alone disprove a single slash order. Removing either witness still leaves row 1 ambiguous. Choose a declared order only after asking the source owner.
+
+The `impact` field shows what would go wrong under each order. DMY rejects row 3. MDY rejects row 2. Row 1 is valid under both but moves by 29 days. The report counts these shifts and names the earliest row with the largest shift, or returns `null` if none move.
 
 **En español.** Las filas 2 y 3 exigen órdenes opuestos. Solicita una exportación corregida o separa las fuentes. Una fecha vecina nunca resuelve una celda ambigua.
 
@@ -37,22 +41,25 @@ Use Node.js 24 and npm. After the dependency install all checks run locally.
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 npm test
+npm run verify
 npm run replay
 ```
 
-The replay rebuilds the files-only image and compares both the build and Box export to the archived bytes. It runs four fixed searches from [rules.json](rules.json), reads each full object with knolo_get and compares its text with the matching note. For each search it exports, verifies and cites a fresh receipt. Only after all four checks pass does it write the sample decision and evidence references to a new work/replay-*/report.json. Receipt IDs vary. The archived proof below covers one reference query. Receipts establish retrieval integrity. Independent tests check the decision logic.
+**Check the archived example.** `npm run verify` recomputes the decision from [example.json](example.json). It checks the four saved receipt bundles against the pinned image and matches each rule to its query, receipt ID, bundle digest, object ID and full note. Tests swap two genuine receipts, alter a decision, replace an object ID and omit a rule. Each change must fail.
+
+**Generate independent evidence.** `npm run replay` rebuilds the image and compares both the build and Box export byte for byte with [the archive](proof/files.v5). It runs the four [rule searches](rules.json) over MCP, reads each complete card with `knolo_get` and checks it against its note. It exports, verifies and cites a fresh receipt per search. The final line gives the path to a new report under `work/`. Receipt IDs vary.
+
+**Review a different input.** Run `npm run replay -- case.json` or pipe JSON into `node replay.mjs -`. Run `node verify-report.mjs case.json work/replay-XXXXXX` with the actual output directory. Keep the input and review directory private when using real data. The report contains input values. The receipts establish retrieval integrity only. Independent tests check the decision logic. The original single-query receipt below is retained as a separate example.
 
 Use `npm run demo` to regenerate the offline page. Tests reject an out-of-date page or a damaged pack. The offline page and standalone CLI run without MCP and do not issue receipts.
 
-Tests cover all 146,097 days of a Gregorian cycle and 30,000 four-cell batch and order combinations against hand-labelled interpretations.
+Tests cover all 146,097 days of a Gregorian cycle and 30,000 four-cell batch and order combinations against hand-labelled interpretations. Additional checks compare 1,000 batches under both orders and verify 1,152 shifts using independent day counts across eight years, including 0001 and 9999.
 
 ## Evidence
 
 - Image SHA-256 `1411c93663a704ec00c0b15793821aa9358c68970db8fa977d93fc0db85d9635`
 - stateRoot `sha256-62a91112bdf377ec6316dfe6ed93d921e67af8b20d7b7d9550c01ca55379d798`
 - [Receipt](proof/receipt.json) · [Verification](proof/verify.json) · [Citation](proof/cite.json)
-
-The receipt checks the integrity of retrieval. The date decisions are tested separately in test.mjs.
 
 ## License and disclosure
 

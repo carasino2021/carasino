@@ -2,11 +2,13 @@
   "dependencies": {
     "@knolo/box": "0.1.2",
     "@knolo/cli": "6.2.11",
+    "@knolo/core": "6.2.6",
     "@knolo/mcp": "0.2.4"
   },
   "scripts": {
-    "test": "node test.mjs && node decision.test.mjs && node build-demo.mjs --check",
+    "test": "node test.mjs && node decision.test.mjs && node build-demo.mjs --check && node evidence.test.mjs",
     "replay": "node replay.mjs",
-    "demo": "node build-demo.mjs"
+    "demo": "node build-demo.mjs",
+    "verify": "node verify-report.mjs"
   }
 }

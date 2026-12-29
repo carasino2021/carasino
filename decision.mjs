@@ -18,7 +18,24 @@ export function decide({values, order = 'UNKNOWN'}) {
   const action = conflict ? 'SPLIT_OR_CORRECT' :
     issues.some(i => i.rule !== 'ASK') ? 'REPAIR' :
     issues.length ? 'CONFIRM_ORDER' : 'READY';
-  const result = {action,order,conflict,issues,rows};
+  const result = {action,order,conflict,issues,rows,impact:compareOrders(rows)};
   if (action === 'READY') result.iso = rows.map(r => r.date);
   return result;
+}
+
+// Explain the cost of each possible contract without picking one.
+// Both candidates have already passed calendar validation. UTC midnight
+// avoids DST, and ISO strings preserve years 0001..0099 unlike Date.UTC(y,...).
+function compareOrders(rows) {
+  const rejected = {DMY:[], MDY:[]};
+  let changed = 0, largestShift = null;
+  for (const {row, DMY, MDY} of rows) {
+    if (!DMY) rejected.DMY.push(row);
+    if (!MDY) rejected.MDY.push(row);
+    if (!DMY || !MDY || DMY === MDY) continue;
+    changed++;
+    const days = Math.abs(Date.parse(DMY) - Date.parse(MDY)) / 86400000;
+    if (!largestShift || days > largestShift.days) largestShift = {row, days};
+  }
+  return {rejected, changed, largestShift};
 }

@@ -48,5 +48,20 @@
       "DMY": "2026-12-01",
       "MDY": "2026-12-01"
     }
-  ]
+  ],
+  "impact": {
+    "rejected": {
+      "DMY": [
+        3
+      ],
+      "MDY": [
+        2
+      ]
+    },
+    "changed": 1,
+    "largestShift": {
+      "row": 1,
+      "days": 29
+    }
+  }
 }

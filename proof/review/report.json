@@ -1,0 +1,103 @@
+{
+  "pin": {
+    "byteSha256": "1411c93663a704ec00c0b15793821aa9358c68970db8fa977d93fc0db85d9635",
+    "stateRoot": "sha256-62a91112bdf377ec6316dfe6ed93d921e67af8b20d7b7d9550c01ca55379d798"
+  },
+  "evidence": {
+    "ASK": {
+      "query": "ambiguous dates",
+      "name": "ambiguity.md",
+      "objectId": "sha256-2abd5a0d6dce1b4cd58f74bbfec4d08c11a1694dd538ce4acd47ecfcc3721a59",
+      "receiptId": "qr_94d6c47952f7494286d92aa3",
+      "bundleSha256": "sha256-383120d08267dab2b0cce4e1bd1eaf21c40e6978cc78fae188cc78bd2f3d1049"
+    },
+    "ORDER": {
+      "query": "declared order",
+      "name": "contract.md",
+      "objectId": "sha256-6e6a995a56729e89febbda71f594a39afcc5ba0219756160133a3b742e890147",
+      "receiptId": "qr_375fd9f69036414289e976f9",
+      "bundleSha256": "sha256-514e5c0f603cd024028ae4c6da5f2b307163cb5f30ac4944c77dc8e22c8f1f73"
+    },
+    "VALID": {
+      "query": "calendar validation",
+      "name": "calendar.md",
+      "objectId": "sha256-9552e2aafe3ea8b37123f68e3e4787048d0aaadea56714a8fd6b8dc8c7b8a2db",
+      "receiptId": "qr_e5218161d5f748ff8f124b03",
+      "bundleSha256": "sha256-bbe0ed701019e4fdb8137d986d8712ddcb330fa91efa30f037fd7030ba7e4d9b"
+    },
+    "FORMAT": {
+      "query": "grammar",
+      "name": "scope.md",
+      "objectId": "sha256-8841d822a868f34f0f72dd6048479aa0cbb5cfddd505588e47929b48119d274a",
+      "receiptId": "qr_0fa860f1ff2648a38b33cf5b",
+      "bundleSha256": "sha256-f8fdf6d60362f4fa3cc529b0d445d8275f28fb687c2878032a0e9a1c23808803"
+    }
+  },
+  "decision": {
+    "action": "SPLIT_OR_CORRECT",
+    "order": "UNKNOWN",
+    "conflict": {
+      "DMY": 2,
+      "MDY": 3
+    },
+    "issues": [
+      {
+        "row": 1,
+        "rule": "ASK"
+      }
+    ],
+    "rows": [
+      {
+        "raw": "04/05/2026",
+        "status": "review",
+        "rule": "ASK",
+        "choices": {
+          "DMY": "2026-05-04",
+          "MDY": "2026-04-05"
+        },
+        "row": 1,
+        "DMY": "2026-05-04",
+        "MDY": "2026-04-05"
+      },
+      {
+        "raw": "13/08/2026",
+        "status": "ok",
+        "date": "2026-08-13",
+        "row": 2,
+        "DMY": "2026-08-13",
+        "MDY": null
+      },
+      {
+        "raw": "08/13/2026",
+        "status": "ok",
+        "date": "2026-08-13",
+        "row": 3,
+        "DMY": null,
+        "MDY": "2026-08-13"
+      },
+      {
+        "raw": "2026-12-01",
+        "status": "ok",
+        "date": "2026-12-01",
+        "row": 4,
+        "DMY": "2026-12-01",
+        "MDY": "2026-12-01"
+      }
+    ],
+    "impact": {
+      "rejected": {
+        "DMY": [
+          3
+        ],
+        "MDY": [
+          2
+        ]
+      },
+      "changed": 1,
+      "largestShift": {
+        "row": 1,
+        "days": 29
+      }
+    }
+  }
+}
