@@ -28,6 +28,8 @@ input{width:100%;padding:7px;font-size:16px;font-variant-numeric:tabular-nums;ba
 .bar{display:grid;grid-template-columns:18px 1fr 74px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;gap:12px;margin:7px 0}
 .track{height:12px;background:#ffffff22;border-radius:8px;overflow:hidden}.fill{background:#cdf39a;height:100%;border-radius:8px}.b{background:#ffbb82}
 #impact{margin-top:18px;border-top:1px solid #ffffff33;padding-top:15px;font-size:15px}
+#traffic td:not(:first-child),#traffic th:not(:first-child){text-align:right}
+@media(max-width:440px){#traffic td,#traffic th{font-size:11px;padding:7px 2px}}
 </style></head><body>
 <main>
 <header><b id="mark"></b><button id="lang"></button></header>
@@ -101,7 +103,7 @@ const channel = name=>name==='Search'?t('Search','Búsqueda'):t('Display','Anunc
 function labels(){
   put('mark',t('Knolo / 02   Campaigns','Knolo / 02   Campañas'));
   put('title',t('Who won the campaign?','¿Quién ganó la campaña?'));
-  put('lead',t('A leads in every channel. B leads overall. Change the counts to see how traffic distribution can reverse a comparison.','A gana en cada canal. B gana en el total. Cambia los recuentos para ver cómo la distribución del tráfico puede invertir la comparación.'));
+  put('lead',t('In the sample, A leads in each channel and B leads overall. Edit the counts to see why the traffic mix matters.','En el ejemplo, A gana en cada canal y B en el total. Cambia los recuentos para ver cómo influye la distribución del tráfico.'));
   put('input',t('Conversions / visitors','Conversiones / visitas'));
   put('reset',t('Reset','Reiniciar'));
   put('hint',t('Count one outcome per visitor. Check eligibility, timing and assignment before changing a budget. Shared weights use total traffic by channel.','Cuenta un resultado por visitante. Revisa población, plazo y asignación antes de mover presupuesto. Los pesos comunes usan el tráfico total por canal.'));
@@ -123,7 +125,9 @@ function render(){
   put('status',current.action);
   const tie=t('tie','empate');
   put('headline',w?t('The ranking flips','Se invierte el resultado'):t('No strict reversal','Sin inversión estricta'));
-  put('why',channels.map(c=>channel(c.channel)+' · '+(c.higher==='tie'?tie:c.higher)).join('    /    '));
+  const winners=channels.map(c=>channel(c.channel)+' · '+(c.higher==='tie'?tie:c.higher));
+  winners.push(t('Pooled','Total')+' · '+(pooled.higher==='tie'?tie:pooled.higher));
+  put('why',winners.join('    /    '));
   const pct=x=>(100*x).toLocaleString(es?'es-PE':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
   for (const [label,a,b] of [[t('Pooled','Total'),pooled.rateA,pooled.rateB],[t('Shared mix','Misma distribución'),adjusted.A,adjusted.B]]){
     const group=document.createElement('div');group.className='group';
@@ -136,6 +140,25 @@ function render(){
     }
     result.append(group);
   }
+  const traffic=current.traffic;
+  const table=document.createElement('table');
+  table.id='traffic';
+  const heading=table.createTHead().insertRow();
+  for (const name of [t('Traffic','Tráfico'),'A','B',t('Shared','Común')]){
+    const th=document.createElement('th');th.textContent=name;heading.append(th);
+  }
+  const body=table.createTBody();
+  traffic.shares.forEach((item,i)=>{
+    const row=body.insertRow();
+    for (const v of [channel(item.channel),pct(item.A),pct(item.B),pct(channels[i].weight)])
+      row.insertCell().textContent=v;
+  });
+  const distance=document.createElement('p');
+  distance.id='distance';
+  const gap=traffic.numerator!=='0' && traffic.distance<0.00005?'< 0.01%':pct(traffic.distance);
+  distance.textContent=t('To match B’s mix, '+gap+' of A’s traffic would need to switch channels.',
+    'Para igualar la distribución de B, el '+gap+' del tráfico de A tendría que cambiar de canal.');
+  result.append(table,distance);
   const fact=document.createElement('p');fact.id='impact';result.append(fact);
   fact.textContent=w?t('Smallest one-cell change that removes the reversal','Cambio mínimo en una celda que elimina la inversión')+
     ' · '+w.edits+' ('+channel(w.channel)+', '+w.arm+' '+w.from+' → '+w.to+'). '+

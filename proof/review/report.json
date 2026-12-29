@@ -1,0 +1,116 @@
+{
+  "pin": {
+    "byteSha256": "611ea0b0d9a59d17e52f1b8f631b6e91b88d229ca078b8e7f8fdc2e95c9777ed",
+    "stateRoot": "sha256-423641d64eced052b06eec568a8b5f906ec7955cac7c869fa6bff457d483c0f6"
+  },
+  "evidence": {
+    "REVERSAL": {
+      "query": "traffic reversal",
+      "name": "01-reversal.md",
+      "objectId": "sha256-14df3be3d08a3fcd1c9e45f8dd62614ad77070e107c7839b95ea2c93800bd050",
+      "receiptId": "qr_d2b26df5713e4540b92ad215",
+      "bundleSha256": "sha256-90b0d3041c4b657b0a0739594ee4d02b8f82b118f7e1e6007291996b60400ab9"
+    },
+    "POPULATION": {
+      "query": "comparable populations",
+      "name": "02-eligibility.md",
+      "objectId": "sha256-18cb8fcb0892af1912307e2645bac21d4a1fedea2a3f58c217368e0aa3636e4a",
+      "receiptId": "qr_e1d5b5cce3a245a98f2806dd",
+      "bundleSha256": "sha256-20ebabc7eec112513ba82f15704e9e606f2adade802b052db1dfff9601674d2a"
+    },
+    "COMPARE": {
+      "query": "exact comparison",
+      "name": "03-counts.md",
+      "objectId": "sha256-a90a81399a6bc2f1c236e86e080f62e69fa91dfb69718c2d0134dd920c544291",
+      "receiptId": "qr_c652a6746b694a008ac98247",
+      "bundleSha256": "sha256-9b0fd0a421c5bf96044ad08fa27b9513b1444829bd10fc717451b9f0a9db9a0e"
+    },
+    "WEIGHTS": {
+      "query": "shared mix",
+      "name": "04-mix.md",
+      "objectId": "sha256-25394a659f996f66b0c62ffdbc99cc8cfcd23f67c5ea012be967833d6d405e43",
+      "receiptId": "qr_ed0df12442064c6a94a64612",
+      "bundleSha256": "sha256-74713336c32af03ad613161ac0a03fa9b69f3899d8f781fb687322ec06832e4d"
+    }
+  },
+  "decision": {
+    "action": "HOLD_REVERSAL",
+    "strictReversal": true,
+    "pooled": {
+      "higher": "B",
+      "A": [
+        "290",
+        "1100"
+      ],
+      "B": [
+        "810",
+        "1100"
+      ],
+      "rateA": 0.2636363636363636,
+      "rateB": 0.7363636363636363
+    },
+    "adjusted": {
+      "A": 0.55,
+      "B": 0.45
+    },
+    "channels": [
+      {
+        "channel": "Search",
+        "A": [
+          90,
+          100
+        ],
+        "B": [
+          800,
+          1000
+        ],
+        "higher": "A",
+        "weight": 0.5
+      },
+      {
+        "channel": "Display",
+        "A": [
+          200,
+          1000
+        ],
+        "B": [
+          10,
+          100
+        ],
+        "higher": "A",
+        "weight": 0.5
+      }
+    ],
+    "traffic": {
+      "numerator": "990000",
+      "denominator": "1210000",
+      "distance": 0.8181818181818182,
+      "shares": [
+        {
+          "channel": "Search",
+          "A": 0.09090909090909091,
+          "B": 0.9090909090909091,
+          "higher": "B"
+        },
+        {
+          "channel": "Display",
+          "A": 0.9090909090909091,
+          "B": 0.09090909090909091,
+          "higher": "A"
+        }
+      ]
+    },
+    "sensitivity": {
+      "channel": "Search",
+      "arm": "A",
+      "scope": "channel",
+      "from": 90,
+      "to": 80,
+      "edits": 10,
+      "after": {
+        "pooled": "B",
+        "channel": "tie"
+      }
+    }
+  }
+}

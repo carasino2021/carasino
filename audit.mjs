@@ -1,3 +1,4 @@
+import {parseInput} from './input.mjs';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -26,7 +27,7 @@ export function audit(rows) {
   const labels = new Set();
   let A = [0n,0n], B = [0n,0n];
   let weightedA = 0n, weightedB = 0n;
-  const channels = rows.map(row => {
+  const channels = Array.from(rows, row => {
     const name = row?.channel;
     if (typeof name !== 'string' || !name.trim() || labels.has(name.trim())) throw new TypeError('Missing or duplicate channel');
     labels.add(name.trim());
@@ -49,5 +50,5 @@ export function audit(rows) {
   return {strictReversal,pooled:{higher,A:A.map(String),B:B.map(String),rateA:ratio(A),rateB:ratio(B)},adjusted,channels};
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  console.log(JSON.stringify(audit(JSON.parse(readFileSync(process.argv[2] ?? 'example.json','utf8'))),null,2));
+  console.log(JSON.stringify(audit(parseInput(readFileSync(process.argv[2] ?? 'example.json','utf8'))),null,2));
 }

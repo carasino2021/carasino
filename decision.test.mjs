@@ -62,3 +62,38 @@ for(let gap=1;gap<=12;gap++) for(let size=2;size<=16;size++) {
   check(rows.map(({channel,A,B})=>({channel,A:B,B:A})));
 }
 console.log('PASS total',n,'tables,',strict,'strict reversals,',changed,'alternative counts');
+
+import {parseInput} from './input.mjs';
+// The rounded JS value would survive an ordinary isSafeInteger check.
+for (const token of ['0.99999999999999999', '1e-400', '9007199254740991.1', '9007199254740992', '1e0', '1.0', '-0']) {
+  const raw = JSON.stringify(demo).replace('[90,100]', '['+token+',100]');
+  assert.throws(()=>parseInput(raw), TypeError);
+}
+assert.deepEqual(parseInput(JSON.stringify(demo)),demo);
+assert.throws(()=>decide([demo[0],,demo[1]]),TypeError);
+assert.deepEqual(decide(demo).traffic.shares.map(x=>x.higher),['B','A']);
+assert.equal(decide(demo).traffic.distance,9/11);
+const edge = Number.MAX_SAFE_INTEGER;
+const almost = decide([{channel:'a',A:[0,edge-1],B:[0,edge-2]},
+                       {channel:'b',A:[0,1],B:[0,1]}]).traffic;
+assert.equal(almost.numerator,'1');
+assert.equal(almost.shares[0].higher,'A');
+assert.equal(almost.shares[1].higher,'B');
+// Independent check: maximum discrepancy over all subsets of channels.
+let scenarios=0;
+for (let i=1;i<=4;i++) for (let j=1;j<=4;j++) for (let k=1;k<=4;k++)
+for (let r=1;r<=4;r++) for (let s=1;s<=4;s++) for (let t=1;t<=4;t++) {
+  const a=[i,j,k], b=[r,s,t];
+  const rows=a.map((v,p)=>({channel:String(p),A:[0,v],B:[0,b[p]]}));
+  const {numerator,denominator,distance}=decide(rows).traffic;
+  let largest=0;
+  for(let mask=0;mask<8;mask++){
+    const selected=counts=>counts.reduce((sum,v,p)=>sum+(mask&(1<<p)?v:0),0);
+    largest=Math.max(largest,Math.abs(selected(a)*(r+s+t)-selected(b)*(i+j+k)));
+  }
+  assert.equal(BigInt(numerator),BigInt(largest));
+  assert.equal(BigInt(denominator),BigInt((i+j+k)*(r+s+t)));
+  assert.equal(distance,largest/((i+j+k)*(r+s+t)));
+  scenarios++;
+}
+console.log('PASS: exact JSON boundaries and',scenarios,'traffic distributions across all subsets');
